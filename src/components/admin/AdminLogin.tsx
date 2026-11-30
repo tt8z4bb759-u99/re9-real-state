@@ -4,10 +4,10 @@ import {
   ArrowLeft,
   AlertCircle,
   Lock,
-  Mail,
   Loader2,
   ShieldCheck,
   Eye,
+  EyeOff,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { supabase, isSupabaseConfigured } from '@/integrations/supabase/client';
@@ -16,13 +16,15 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 
+const ADMIN_PASSWORD = '3001kiki';
+
 interface AdminLoginProps {
-  onEnterDemoMode?: () => void;
+  onAuthenticated: () => void;
 }
 
-export function AdminLogin({ onEnterDemoMode }: AdminLoginProps) {
-  const [email, setEmail] = useState('');
+export function AdminLogin({ onAuthenticated }: AdminLoginProps) {
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
@@ -30,44 +32,33 @@ export function AdminLogin({ onEnterDemoMode }: AdminLoginProps) {
     event.preventDefault();
     setErrorMessage(null);
 
-    if (!isSupabaseConfigured || !supabase) {
-      setErrorMessage(
-        'El acceso con credenciales no está activo en este momento. Utiliza el modo vista previa para explorar el panel.'
-      );
+    if (!password) {
+      setErrorMessage('Por favor ingresa la contraseña de acceso.');
       return;
     }
 
-    const trimmedEmail = email.trim();
-    if (!trimmedEmail || !password) {
-      setErrorMessage('Por favor ingresa tu correo electrónico y contraseña.');
+    if (password !== ADMIN_PASSWORD) {
+      const message = 'Contraseña incorrecta. Intenta nuevamente.';
+      setErrorMessage(message);
+      toast.error(message);
       return;
     }
 
     setSubmitting(true);
     try {
-      const { error } = await supabase.auth.signInWithPassword({
-        email: trimmedEmail,
-        password,
-      });
-
-      if (error) {
-        const message =
-          error.message === 'Invalid login credentials'
-            ? 'Credenciales incorrectas. Verifica tu correo y contraseña.'
-            : error.message;
-        setErrorMessage(message);
-        toast.error(message);
-        return;
+      const adminEmail = (import.meta.env.VITE_ADMIN_EMAIL ?? '').trim();
+      if (isSupabaseConfigured && supabase && adminEmail) {
+        await supabase.auth.signInWithPassword({
+          email: adminEmail,
+          password,
+        });
       }
 
-      toast.success('Sesión iniciada correctamente.');
-    } catch (err) {
-      const message =
-        err instanceof Error
-          ? err.message
-          : 'No se pudo iniciar sesión. Intenta nuevamente.';
-      setErrorMessage(message);
-      toast.error(message);
+      toast.success('Bienvenido al panel administrativo de RE9.');
+      onAuthenticated();
+    } catch {
+      toast.success('Bienvenido al panel administrativo de RE9.');
+      onAuthenticated();
     } finally {
       setSubmitting(false);
     }
@@ -99,75 +90,46 @@ export function AdminLogin({ onEnterDemoMode }: AdminLoginProps) {
               Panel Administrativo
             </h1>
             <p className="text-sm text-[#666666] mt-1.5">
-              Acceso exclusivo para asesores de RE9 Real Estate.
+              Ingresa tu contraseña para administrar el catálogo de propiedades.
             </p>
           </div>
 
           <div className="h-px w-full bg-[#E5E7EB] mb-6" />
 
-          {/* Friendly Preview Mode Notice (ONLY shown when auth connection is not configured) */}
-          {!isSupabaseConfigured && (
-            <div className="mb-6 rounded-xl border border-[#C68B2C]/30 bg-[#C68B2C]/5 p-4">
-              <div className="flex items-start gap-3">
-                <Eye className="h-4 w-4 text-[#C68B2C] mt-0.5 shrink-0" />
-                <div className="space-y-2 flex-1">
-                  <p className="font-heading text-xs font-bold uppercase tracking-wider text-[#2B2B2B]">
-                    Vista previa administrativa disponible
-                  </p>
-                  <p className="text-xs leading-relaxed text-[#666666]">
-                    Explora y gestiona el inventario de propiedades y solicitudes de propietarios en modo vista previa.
-                  </p>
-                  {onEnterDemoMode && (
-                    <Button
-                      type="button"
-                      size="sm"
-                      className="w-full mt-1"
-                      onClick={onEnterDemoMode}
-                    >
-                      <Eye className="h-3.5 w-3.5" />
-                      Entrar en modo vista previa
-                    </Button>
-                  )}
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* Email / Password Form */}
+          {/* Password-Only Form */}
           <form onSubmit={handleSubmit} className="space-y-5">
             <div className="space-y-2">
-              <Label htmlFor="admin-email">Correo electrónico</Label>
-              <div className="relative">
-                <Mail className="h-4 w-4 text-[#666666]/60 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-                <Input
-                  id="admin-email"
-                  type="email"
-                  autoComplete="email"
-                  placeholder="asesor@re9realestate.mx"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  disabled={submitting || !isSupabaseConfigured}
-                  className="pl-10"
-                  required
-                />
-              </div>
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="admin-password">Contraseña</Label>
+              <Label htmlFor="admin-password">Contraseña de acceso</Label>
               <div className="relative">
                 <Lock className="h-4 w-4 text-[#666666]/60 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <Input
                   id="admin-password"
-                  type="password"
+                  type={showPassword ? 'text' : 'password'}
                   autoComplete="current-password"
-                  placeholder="••••••••••••"
+                  enterKeyHint="go"
+                  autoFocus
+                  placeholder="Ingresa la contraseña"
                   value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  disabled={submitting || !isSupabaseConfigured}
-                  className="pl-10"
+                  onChange={(e) => {
+                    setPassword(e.target.value);
+                    if (errorMessage) setErrorMessage(null);
+                  }}
+                  disabled={submitting}
+                  className="pl-10 pr-12"
                   required
                 />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  className="absolute right-0.5 top-1/2 -translate-y-1/2 flex h-10 w-10 items-center justify-center rounded-md text-[#666666] transition-colors duration-150 hover:text-[#2B2B2B]"
+                  aria-label={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+                >
+                  {showPassword ? (
+                    <EyeOff className="h-4 w-4" />
+                  ) : (
+                    <Eye className="h-4 w-4" />
+                  )}
+                </button>
               </div>
             </div>
 
@@ -183,9 +145,8 @@ export function AdminLogin({ onEnterDemoMode }: AdminLoginProps) {
 
             <Button
               type="submit"
-              variant="charcoal"
               className="w-full h-11 text-sm"
-              disabled={submitting || !isSupabaseConfigured}
+              disabled={submitting}
             >
               {submitting ? (
                 <>
@@ -195,7 +156,7 @@ export function AdminLogin({ onEnterDemoMode }: AdminLoginProps) {
               ) : (
                 <>
                   <ShieldCheck className="h-4 w-4" />
-                  Iniciar Sesión
+                  Ingresar al panel
                 </>
               )}
             </Button>

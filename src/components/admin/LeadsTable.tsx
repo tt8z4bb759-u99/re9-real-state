@@ -7,6 +7,7 @@ import {
   Calendar,
   Phone,
   Inbox,
+  Trash2,
 } from 'lucide-react';
 import type { Lead } from '@/types/database';
 import { Input } from '@/components/ui/input';
@@ -16,6 +17,7 @@ import { Button } from '@/components/ui/button';
 interface LeadsTableProps {
   leads: Lead[];
   loading?: boolean;
+  onDelete?: (lead: Lead) => void;
 }
 
 function buildOwnerReplyWhatsAppUrl(item: Lead): string {
@@ -43,7 +45,11 @@ function formatRequestDate(isoDate: string): string {
   }
 }
 
-export function LeadsTable({ leads, loading = false }: LeadsTableProps) {
+export function LeadsTable({
+  leads,
+  loading = false,
+  onDelete,
+}: LeadsTableProps) {
   const [search, setSearch] = useState('');
 
   const filteredRequests = useMemo(() => {
@@ -140,16 +146,30 @@ export function LeadsTable({ leads, loading = false }: LeadsTableProps) {
                       {formatRequestDate(item.created_at)}
                     </td>
                     <td className="py-4 px-5 text-right">
-                      <Button asChild size="sm">
-                        <a
-                          href={buildOwnerReplyWhatsAppUrl(item)}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                        >
-                          <MessageCircle className="h-3.5 w-3.5" />
-                          WhatsApp
-                        </a>
-                      </Button>
+                      <div className="inline-flex items-center gap-2">
+                        <Button asChild size="sm">
+                          <a
+                            href={buildOwnerReplyWhatsAppUrl(item)}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                          >
+                            <MessageCircle className="h-3.5 w-3.5" />
+                            WhatsApp
+                          </a>
+                        </Button>
+                        {onDelete && (
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="icon"
+                            title="Eliminar solicitud"
+                            className="hover:border-red-300 hover:bg-red-50"
+                            onClick={() => onDelete(item)}
+                          >
+                            <Trash2 className="h-4 w-4 text-red-600" />
+                          </Button>
+                        )}
+                      </div>
                     </td>
                   </tr>
                 ))}
@@ -187,16 +207,30 @@ export function LeadsTable({ leads, loading = false }: LeadsTableProps) {
                   </span>
                 </div>
 
-                <Button asChild size="sm" className="w-full">
-                  <a
-                    href={buildOwnerReplyWhatsAppUrl(item)}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    <MessageCircle className="h-3.5 w-3.5" />
-                    Responder por WhatsApp
-                  </a>
-                </Button>
+                <div className="flex items-center gap-2">
+                  <Button asChild size="sm" className="flex-1">
+                    <a
+                      href={buildOwnerReplyWhatsAppUrl(item)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      <MessageCircle className="h-3.5 w-3.5" />
+                      Responder por WhatsApp
+                    </a>
+                  </Button>
+                  {onDelete && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="icon"
+                      title="Eliminar solicitud"
+                      className="shrink-0 hover:border-red-300 hover:bg-red-50"
+                      onClick={() => onDelete(item)}
+                    >
+                      <Trash2 className="h-4 w-4 text-red-600" />
+                    </Button>
+                  )}
+                </div>
               </div>
             ))}
           </div>

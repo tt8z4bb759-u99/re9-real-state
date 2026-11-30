@@ -273,7 +273,9 @@ function writeFallbackProperties(properties: Property[]): void {
       JSON.stringify(properties),
     );
   } catch {
-    // Ignore localStorage quota errors in fallback mode
+    throw new Error(
+      'Se alcanzó el límite de almacenamiento local. Intenta subir imágenes más ligeras o menos fotografías por propiedad.',
+    );
   }
 }
 
@@ -419,11 +421,47 @@ function readFileAsDataUrl(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => {
-      if (typeof reader.result === 'string') {
-        resolve(reader.result);
-      } else {
+      if (typeof reader.result !== 'string') {
         reject(new Error('No se pudo leer la imagen seleccionada.'));
+        return;
       }
+
+      const rawDataUrl = reader.result;
+      if (typeof document === 'undefined' || !file.type.startsWith('image/')) {
+        resolve(rawDataUrl);
+        return;
+      }
+
+      const img = new Image();
+      img.onload = () => {
+        try {
+          const maxDim = 1280;
+          let { width, height } = img;
+          if (width > maxDim || height > maxDim) {
+            if (width >= height) {
+              height = Math.round((height * maxDim) / width);
+              width = maxDim;
+            } else {
+              width = Math.round((width * maxDim) / height);
+              height = maxDim;
+            }
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext('2d');
+          if (!ctx) {
+            resolve(rawDataUrl);
+            return;
+          }
+          ctx.drawImage(img, 0, 0, width, height);
+          resolve(canvas.toDataURL('image/jpeg', 0.78));
+        } catch {
+          resolve(rawDataUrl);
+        }
+      };
+      img.onerror = () => resolve(rawDataUrl);
+      img.src = rawDataUrl;
     };
     reader.onerror = () => reject(new Error('Error al procesar la imagen.'));
     reader.readAsDataURL(file);
@@ -529,4 +567,17 @@ export async function createLead(input: LeadInsert): Promise<Lead> {
     id: generateLocalId('lead'),
     created_at: new Date().toISOString(),
   };
+}
+
+export async function deleteLead(id: string): Promise<void> {
+  if (!supabase) {
+    const existing = readFallbackLeads();
+    writeFallbackLeads(existing.filter((item) => item.id !== id));
+    return;
+  }
+
+  const { error } = await supabase.from('leads').delete().eq('id', id);
+  if (error) {
+    throw new Error(`Error al eliminar solicitud: ${error.message}`);
+  }
 }

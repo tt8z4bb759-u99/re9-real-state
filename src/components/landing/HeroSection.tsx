@@ -32,8 +32,9 @@ const PROPERTY_TYPES: Array<'Todos' | PropertyType> = [
   'Local Comercial',
 ];
 
-const HERO_ARCHITECTURE_IMAGE =
-  'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=2400&q=85';
+const HERO_ARCHITECTURE_IMAGE = '/hero-bg-re9.jpg';
+
+const EASE_OUT: [number, number, number, number] = [0.23, 1, 0.32, 1];
 
 export function HeroSection({
   filters,
@@ -50,16 +51,16 @@ export function HeroSection({
   return (
     <section
       id="inicio"
-      className="relative flex min-h-[620px] w-full flex-col justify-center overflow-hidden bg-[#1E1E1E] py-20 text-white lg:min-h-[680px] lg:py-28"
+      className="relative flex min-h-[calc(100svh-5rem)] w-full flex-col justify-center overflow-hidden bg-[#1E1E1E] py-16 text-white sm:py-20 lg:min-h-[680px] lg:py-24"
     >
       {/* Luminous Architectural Background */}
       <div className="pointer-events-none absolute inset-0 overflow-hidden">
         <motion.img
           src={HERO_ARCHITECTURE_IMAGE}
           alt="Residencia moderna en Culiacán, Sinaloa"
-          initial={{ scale: 1.03 }}
+          initial={{ scale: 1.035 }}
           animate={{ scale: 1 }}
-          transition={{ duration: 1.4, ease: [0.22, 1, 0.36, 1] }}
+          transition={{ duration: 1.1, ease: EASE_OUT }}
           className="h-full w-full object-cover object-center brightness-105"
         />
         {/* Warm Charcoal & Subtle Amber Scrim (balanced brightness & contrast) */}
@@ -70,17 +71,16 @@ export function HeroSection({
       {/* Centered Editorial Content & Search Card */}
       <div className="container relative z-10 mx-auto">
         <motion.div
-          initial={{ opacity: 0, y: 20 }}
+          initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
+          transition={{ duration: 0.55, ease: EASE_OUT }}
           className="mx-auto max-w-3xl text-center"
         >
-          <span className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-[#1E1E1E]/40 px-4 py-1.5 font-heading text-[11px] font-semibold uppercase tracking-[0.2em] text-white backdrop-blur-sm">
-            <span className="h-1.5 w-1.5 rounded-full bg-[#C68B2C]" />
-            RE9 Tres Ríos Real Estate · Culiacán, Sinaloa
+          <span className="inline-flex items-center rounded-full border border-[#C68B2C]/60 bg-[#2B2418]/75 px-4 py-1.5 text-xs font-semibold tracking-wide text-[#F4D6A0] backdrop-blur-sm">
+            Culiacán, Sinaloa · Bienes Raíces
           </span>
 
-          <h1 className="mt-6 font-heading text-3xl font-bold leading-[1.14] tracking-tight text-white sm:text-5xl lg:text-[3.4rem]">
+          <h1 className="mt-6 font-heading text-3xl font-bold leading-[1.12] tracking-tight text-white sm:text-5xl lg:text-[3.35rem]">
             Encuentra tu próximo hogar o inversión en{' '}
             <span className="text-[#E6B25E]">Culiacán</span>
           </h1>
@@ -94,15 +94,15 @@ export function HeroSection({
         {/* White Floating Search Card */}
         <motion.form
           onSubmit={handleFormSubmit}
-          initial={{ opacity: 0, y: 24 }}
+          initial={{ opacity: 0, y: 18 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.7, delay: 0.15, ease: [0.22, 1, 0.36, 1] }}
-          className="mx-auto mt-10 max-w-5xl rounded-2xl border border-black/10 bg-white p-4 text-[#2B2B2B] shadow-xl sm:p-5"
+          transition={{ duration: 0.55, delay: 0.1, ease: EASE_OUT }}
+          className="mx-auto mt-10 max-w-5xl rounded-2xl border border-[#1E1E1E]/10 bg-white p-4 text-[#2B2B2B] shadow-search sm:p-6"
         >
-          {/* Operation Toggle Strip */}
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-neutral-200 pb-4">
+          {/* Operation Toggle Strip with layoutId sliding pill */}
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-neutral-200 pb-4">
             <div
-              className="inline-flex rounded-lg bg-[#F8F9FA] p-1"
+              className="inline-flex rounded-xl border border-neutral-200/80 bg-[#F8F9FA] p-1"
               role="group"
               aria-label="Seleccionar operación"
             >
@@ -114,13 +114,23 @@ export function HeroSection({
                     type="button"
                     onClick={() => onFilterChange({ operation: option.value })}
                     className={cn(
-                      'rounded-md px-4 py-2 font-heading text-xs font-semibold transition-all duration-200 sm:px-5',
-                      isActive
-                        ? 'bg-[#C68B2C] text-white shadow-sm'
-                        : 'text-[#666666] hover:text-[#2B2B2B]'
+                      'relative min-h-[40px] rounded-lg px-4 py-2 font-heading text-xs font-semibold transition-colors duration-150 sm:px-5',
+                      isActive ? 'text-white' : 'text-[#666666] hover:text-[#2B2B2B]'
                     )}
                   >
-                    {option.label}
+                    {isActive && (
+                      <motion.span
+                        layoutId="heroOperationTab"
+                        transition={{
+                          type: 'spring',
+                          stiffness: 460,
+                          damping: 36,
+                          mass: 0.8,
+                        }}
+                        className="absolute inset-0 rounded-lg bg-[#C68B2C] shadow-sm"
+                      />
+                    )}
+                    <span className="relative z-10">{option.label}</span>
                   </button>
                 );
               })}
@@ -152,7 +162,7 @@ export function HeroSection({
                       propertyType: e.target.value as 'Todos' | PropertyType,
                     })
                   }
-                  className="w-full cursor-pointer appearance-none rounded-lg border border-neutral-200 bg-[#F8F9FA] py-3 pl-3.5 pr-9 text-sm font-medium text-[#2B2B2B] transition-colors focus:border-[#C68B2C] focus:bg-white focus:outline-none"
+                  className="min-h-[46px] w-full cursor-pointer appearance-none rounded-lg border border-neutral-200 bg-[#F8F9FA] py-3 pl-3.5 pr-9 text-base font-medium text-[#2B2B2B] transition-[border-color,background-color,box-shadow] duration-150 hover:border-[#2B2B2B]/30 focus-visible:border-[#C68B2C] focus-visible:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C68B2C]/25 sm:text-sm"
                 >
                   {PROPERTY_TYPES.map((type) => (
                     <option key={type} value={type}>
@@ -178,7 +188,7 @@ export function HeroSection({
                   id="hero-zone"
                   value={filters.zone}
                   onChange={(e) => onFilterChange({ zone: e.target.value })}
-                  className="w-full cursor-pointer appearance-none rounded-lg border border-neutral-200 bg-[#F8F9FA] py-3 pl-3.5 pr-9 text-sm font-medium text-[#2B2B2B] transition-colors focus:border-[#C68B2C] focus:bg-white focus:outline-none"
+                  className="min-h-[46px] w-full cursor-pointer appearance-none rounded-lg border border-neutral-200 bg-[#F8F9FA] py-3 pl-3.5 pr-9 text-base font-medium text-[#2B2B2B] transition-[border-color,background-color,box-shadow] duration-150 hover:border-[#2B2B2B]/30 focus-visible:border-[#C68B2C] focus-visible:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C68B2C]/25 sm:text-sm"
                 >
                   <option value="Todas">Todas las zonas de Culiacán</option>
                   {availableZones.map((zone) => (
@@ -195,7 +205,7 @@ export function HeroSection({
             <div className="md:col-span-3">
               <button
                 type="submit"
-                className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#C68B2C] px-5 py-3 font-heading text-sm font-semibold text-white shadow-sm transition-colors duration-200 hover:bg-[#B07922]"
+                className="flex min-h-[46px] w-full items-center justify-center gap-2 rounded-lg bg-[#C68B2C] px-5 py-3 font-heading text-sm font-semibold text-white shadow-sm transition-[background-color,transform,box-shadow] duration-150 ease-re9-out hover:bg-[#B07922] hover:shadow active:scale-[0.98]"
               >
                 <Search className="h-4 w-4" />
                 <span>Buscar propiedades</span>

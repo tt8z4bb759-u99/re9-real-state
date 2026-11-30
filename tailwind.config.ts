@@ -3,6 +3,9 @@ import tailwindcssAnimate from 'tailwindcss-animate';
 
 const config: Config = {
   darkMode: ['class'],
+  future: {
+    hoverOnlyWhenSupported: true,
+  },
   content: ['./index.html', './src/**/*.{ts,tsx}'],
   theme: {
     container: {
@@ -76,9 +79,14 @@ const config: Config = {
         md: 'calc(var(--radius) - 2px)',
         sm: 'calc(var(--radius) - 4px)',
       },
+      transitionTimingFunction: {
+        're9-out': 'cubic-bezier(0.23, 1, 0.32, 1)',
+      },
       boxShadow: {
-        card: '0 8px 30px -12px rgba(30, 30, 30, 0.08)',
-        'card-hover': '0 20px 44px -16px rgba(30, 30, 30, 0.14)',
+        card: '0 1px 2px rgba(30, 30, 30, 0.04), 0 8px 24px -10px rgba(30, 30, 30, 0.08)',
+        'card-hover': '0 4px 10px -2px rgba(30, 30, 30, 0.06), 0 22px 44px -16px rgba(30, 30, 30, 0.16)',
+        search: '0 4px 12px -2px rgba(30, 30, 30, 0.08), 0 24px 56px -14px rgba(18, 18, 18, 0.28)',
+        modal: '0 10px 24px -6px rgba(18, 18, 18, 0.18), 0 32px 72px -18px rgba(18, 18, 18, 0.36)',
       },
       keyframes: {
         'fade-in': {

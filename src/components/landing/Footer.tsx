@@ -42,7 +42,7 @@ export function Footer({ onSelectZone }: FooterProps) {
                 href={whatsappHref}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 rounded-lg bg-[#C68B2C] px-4 py-2.5 font-heading text-xs font-semibold text-white transition-colors hover:bg-[#B07922]"
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-[#C68B2C] px-4 py-2.5 font-heading text-xs font-semibold text-white transition-[background-color,transform] duration-150 hover:bg-[#B07922] active:scale-[0.98]"
               >
                 <MessageCircle className="h-4 w-4" />
                 <span>WhatsApp Directo</span>
@@ -51,7 +51,7 @@ export function Footer({ onSelectZone }: FooterProps) {
                 href={RE9_CONTACT.facebookUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 rounded-lg border border-white/20 bg-[#2B2B2B] px-4 py-2.5 font-heading text-xs font-semibold text-white transition-colors hover:border-[#C68B2C] hover:text-[#C68B2C]"
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-white/20 bg-[#2B2B2B] px-4 py-2.5 font-heading text-xs font-semibold text-white transition-[border-color,color,transform] duration-150 hover:border-[#C68B2C] hover:text-[#C68B2C] active:scale-[0.98]"
               >
                 <span>Facebook Oficial</span>
                 <ArrowUpRight className="h-3.5 w-3.5" />

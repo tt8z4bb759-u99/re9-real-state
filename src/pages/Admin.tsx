@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import type { Session } from '@supabase/supabase-js';
 import {
   Plus,
   LogOut,
@@ -14,7 +13,6 @@ import {
   Building2,
   Inbox,
   Loader2,
-  Eye,
   BedDouble,
   Bath,
   Maximize2,
@@ -23,11 +21,11 @@ import { toast } from 'sonner';
 import type { Lead, Property, PropertyStatus } from '@/types/database';
 import {
   supabase,
-  isSupabaseConfigured,
   fetchProperties,
   updateProperty,
   deleteProperty,
   fetchLeads,
+  deleteLead,
 } from '@/integrations/supabase/client';
 import { formatPrice, formatArea } from '@/utils/formatters';
 import { BrandLogo } from '@/components/BrandLogo';
@@ -51,7 +49,7 @@ import { cn } from '@/lib/utils';
 type StatusFilter = 'todas' | PropertyStatus;
 type AdminTab = 'inventory' | 'requests';
 
-const DEMO_SESSION_KEY = 're9_admin_demo_mode';
+const ADMIN_AUTH_KEY = 're9_admin_authenticated_v1';
 
 const STATUS_OPTIONS: { value: PropertyStatus; label: string }[] = [
   { value: 'activa', label: 'Activa' },
@@ -60,12 +58,9 @@ const STATUS_OPTIONS: { value: PropertyStatus; label: string }[] = [
 ];
 
 export function Admin() {
-  const [session, setSession] = useState<Session | null>(null);
-  const [authLoading, setAuthLoading] = useState<boolean>(isSupabaseConfigured);
-  const [demoMode, setDemoMode] = useState<boolean>(() => {
-    if (isSupabaseConfigured) return false;
+  const [isAuthorized, setIsAuthorized] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false;
-    return window.sessionStorage.getItem(DEMO_SESSION_KEY) === 'true';
+    return window.sessionStorage.getItem(ADMIN_AUTH_KEY) === 'true';
   });
 
   const [properties, setProperties] = useState<Property[]>([]);
@@ -81,47 +76,6 @@ export function Admin() {
   const [deletingTarget, setDeletingTarget] = useState<Property | null>(null);
   const [deletingBusy, setDeletingBusy] = useState<boolean>(false);
   const [updatingStatusId, setUpdatingStatusId] = useState<string | null>(null);
-
-  // Strict session subscription when auth is configured
-  useEffect(() => {
-    if (!isSupabaseConfigured || !supabase) {
-      setAuthLoading(false);
-      return;
-    }
-
-    let mounted = true;
-
-    supabase.auth
-      .getSession()
-      .then(({ data }) => {
-        if (mounted) {
-          setSession(data.session ?? null);
-          setAuthLoading(false);
-        }
-      })
-      .catch(() => {
-        if (mounted) {
-          setSession(null);
-          setAuthLoading(false);
-        }
-      });
-
-    const { data: authListener } = supabase.auth.onAuthStateChange(
-      (_event, nextSession) => {
-        if (mounted) {
-          setSession(nextSession ?? null);
-          setAuthLoading(false);
-        }
-      }
-    );
-
-    return () => {
-      mounted = false;
-      authListener.subscription.unsubscribe();
-    };
-  }, []);
-
-  const isAuthorized = isSupabaseConfigured ? Boolean(session) : demoMode;
 
   const loadDashboardData = useCallback(async () => {
     setDataLoading(true);
@@ -149,22 +103,31 @@ export function Admin() {
     }
   }, [isAuthorized, loadDashboardData]);
 
-  const handleEnterDemoMode = () => {
-    if (isSupabaseConfigured) return;
-    window.sessionStorage.setItem(DEMO_SESSION_KEY, 'true');
-    setDemoMode(true);
-    toast.success('Modo vista previa activado.');
+  const handleAuthenticated = () => {
+    window.sessionStorage.setItem(ADMIN_AUTH_KEY, 'true');
+    setIsAuthorized(true);
   };
 
   const handleSignOut = async () => {
-    if (isSupabaseConfigured && supabase) {
-      await supabase.auth.signOut();
-      setSession(null);
-      toast.success('Sesión cerrada.');
-    } else {
-      window.sessionStorage.removeItem(DEMO_SESSION_KEY);
-      setDemoMode(false);
-      toast.success('Saliste del modo vista previa.');
+    window.sessionStorage.removeItem(ADMIN_AUTH_KEY);
+    setIsAuthorized(false);
+    if (supabase) {
+      await supabase.auth.signOut().catch(() => {});
+    }
+    toast.success('Sesión cerrada.');
+  };
+
+  const handleDeleteLead = async (lead: Lead) => {
+    try {
+      await deleteLead(lead.id);
+      setOwnerRequests((prev) => prev.filter((item) => item.id !== lead.id));
+      toast.success(`Solicitud de ${lead.name} eliminada.`);
+    } catch (err) {
+      const message =
+        err instanceof Error
+          ? err.message
+          : 'No se pudo eliminar la solicitud.';
+      toast.error(message);
     }
   };
 
@@ -277,25 +240,8 @@ export function Admin() {
     });
   }, [properties, searchQuery, statusFilter]);
 
-  if (authLoading) {
-    return (
-      <div className="min-h-screen bg-[#F8F9FA] flex flex-col items-center justify-center gap-3 text-[#2B2B2B]">
-        <Loader2 className="h-6 w-6 animate-spin text-[#C68B2C]" />
-        <p className="text-xs font-semibold uppercase tracking-wider text-[#666666]">
-          Verificando acceso...
-        </p>
-      </div>
-    );
-  }
-
   if (!isAuthorized) {
-    return (
-      <AdminLogin
-        onEnterDemoMode={
-          isSupabaseConfigured ? undefined : handleEnterDemoMode
-        }
-      />
-    );
+    return <AdminLogin onAuthenticated={handleAuthenticated} />;
   }
 
   return (
@@ -310,16 +256,8 @@ export function Admin() {
             <div className="hidden md:block h-6 w-px bg-[#E5E7EB]" />
             <div className="hidden md:flex items-center gap-2 min-w-0">
               <span className="text-xs font-semibold uppercase tracking-wider text-[#666666] truncate">
-                {session?.user?.email
-                  ? session.user.email
-                  : 'Panel Administrativo'}
+                Panel Administrativo
               </span>
-              {!isSupabaseConfigured && (
-                <Badge variant="amber">
-                  <Eye className="h-3 w-3" />
-                  Vista Previa
-                </Badge>
-              )}
             </div>
           </div>
 
@@ -461,7 +399,7 @@ export function Admin() {
                       type="button"
                       onClick={() => setStatusFilter(pill.key)}
                       className={cn(
-                        'inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors',
+                        'inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-[border-color,background-color,color,transform] duration-150 active:scale-[0.98]',
                         active
                           ? 'border-[#C68B2C] bg-[#C68B2C] text-white'
                           : 'border-[#E5E7EB] bg-[#FFFFFF] text-[#666666] hover:border-[#C68B2C] hover:text-[#2B2B2B]'
@@ -655,7 +593,7 @@ export function Admin() {
                                         )
                                       }
                                       className={cn(
-                                        'px-2.5 py-1 text-[11px] font-semibold rounded-md transition-all',
+                                        'px-2.5 py-1 text-[11px] font-semibold rounded-md transition-[background-color,color,transform] duration-150 active:scale-[0.96]',
                                         active &&
                                           option.value === 'activa' &&
                                           'bg-emerald-600 text-white shadow-sm',
@@ -785,7 +723,7 @@ export function Admin() {
                                     )
                                   }
                                   className={cn(
-                                    'px-2.5 py-1 text-[11px] font-semibold rounded-md transition-all',
+                                    'min-h-[36px] px-2.5 py-1.5 text-[11px] font-semibold rounded-md transition-[background-color,color,transform] duration-150 active:scale-[0.96]',
                                     active &&
                                       option.value === 'activa' &&
                                       'bg-emerald-600 text-white',
@@ -836,7 +774,11 @@ export function Admin() {
           </section>
         ) : (
           /* Tab 2: Solicitudes de Propietarios */
-          <LeadsTable leads={ownerRequests} loading={dataLoading} />
+          <LeadsTable
+            leads={ownerRequests}
+            loading={dataLoading}
+            onDelete={(lead) => void handleDeleteLead(lead)}
+          />
         )}
       </main>
 

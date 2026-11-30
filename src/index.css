@@ -33,6 +33,11 @@
     --ring: 37 64% 47%;
 
     --radius: 0.5rem;
+
+    /* Motion Tokens */
+    --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+    --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+    --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
   }
 
   * {
@@ -45,11 +50,14 @@
     color: #2b2b2b;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
   }
 
   body {
     @apply bg-white text-[#2B2B2B] font-sans;
     overflow-x: hidden;
+    caret-color: #c68b2c;
   }
 
   h1,
@@ -57,11 +65,44 @@
   h3,
   h4 {
     @apply font-heading tracking-tight;
+    text-wrap: balance;
+  }
+
+  button,
+  a,
+  [role='button'] {
+    touch-action: manipulation;
+  }
+
+  button,
+  [role='button'] {
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  :focus-visible {
+    outline: 2px solid #c68b2c;
+    outline-offset: 2px;
   }
 
   ::selection {
     background-color: rgba(198, 139, 44, 0.2);
     color: #1e1e1e;
+  }
+
+  /* Prevent iOS Safari auto-zoom on form controls */
+  @media (pointer: coarse) {
+    input,
+    textarea,
+    select {
+      font-size: 16px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
   }
 }
 
